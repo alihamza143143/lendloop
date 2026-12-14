@@ -7,22 +7,23 @@ import { api } from "@/convex/_generated/api";
 
 /**
  * Makes sure the signed-in user has a row in Convex, then returns it.
- * Returns undefined while loading.
+ * Returns undefined while loading, "error" if the account couldn't be set up.
  */
 export function useStoreUser() {
   const { isAuthenticated, isLoading } = useConvexAuth();
   const { user } = useUser();
   const store = useMutation(api.users.store);
   const me = useQuery(api.users.me, isAuthenticated ? {} : "skip");
-  const [stored, setStored] = useState(false);
+  const [state, setState] = useState<"idle" | "stored" | "error">("idle");
 
   useEffect(() => {
-    if (!isAuthenticated || stored) return;
+    if (!isAuthenticated || state !== "idle") return;
     store({ firstName: user?.firstName ?? undefined })
-      .then(() => setStored(true))
-      .catch(() => setStored(false));
-  }, [isAuthenticated, stored, store, user?.firstName]);
+      .then(() => setState("stored"))
+      .catch(() => setState("error"));
+  }, [isAuthenticated, state, store, user?.firstName]);
 
-  if (isLoading || (isAuthenticated && (!stored || me === undefined))) return undefined;
+  if (state === "error") return "error" as const;
+  if (isLoading || (isAuthenticated && (state !== "stored" || me === undefined))) return undefined;
   return me ?? null;
 }

@@ -8,7 +8,7 @@ import { createContext, useContext, type ReactNode } from "react";
 import { api } from "@/convex/_generated/api";
 import { useStoreUser } from "./useStoreUser";
 
-type Me = NonNullable<ReturnType<typeof useStoreUser>>;
+type Me = Exclude<ReturnType<typeof useStoreUser>, undefined | null | "error">;
 const MeContext = createContext<Me | null>(null);
 
 /** The signed-in user (role, trusted flag). Only rendered once it's loaded. */
@@ -62,7 +62,8 @@ function NavLinks({ isAdmin, pending, compact }: { isAdmin: boolean; pending: nu
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const me = useStoreUser();
+  const stored = useStoreUser();
+  const me = stored === "error" ? null : stored;
   const incoming = useQuery(api.loans.incoming, me ? {} : "skip");
   const pending = incoming?.filter((l) => l.status === "requested").length ?? 0;
   const isAdmin = me?.role === "admin";
@@ -92,7 +93,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       <main className="mx-auto max-w-6xl px-[max(1rem,env(safe-area-inset-left))] py-6">
-        {me === undefined ? (
+        {stored === "error" ? (
+          <p role="alert" className="py-16 text-center text-stop">
+            We couldn&apos;t set up your account. Reload the page to try again.
+          </p>
+        ) : me === undefined ? (
           <p className="py-16 text-center text-ink-soft">Loading your account…</p>
         ) : me === null ? (
           <p className="py-16 text-center text-ink-soft">Setting up your account…</p>
