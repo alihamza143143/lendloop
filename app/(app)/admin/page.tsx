@@ -17,7 +17,7 @@ function AdminView() {
       <PageTitle title="Admin" />
       <p className="-mt-3 mb-8 max-w-2xl text-ink-soft">
         Mark trusted lenders and see every loan. To remove a listing, use Remove listing on the{" "}
-        <Link href="/board" className="font-semibold text-ink underline underline-offset-4">
+        <Link href="/board" className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">
           board
         </Link>
         .
@@ -59,7 +59,7 @@ function AdminView() {
         ) : loans.length === 0 ? (
           <Empty>No loans yet.</Empty>
         ) : (
-          <ul className="grid gap-4 lg:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {loans.map((loan) => (
               <li
                 key={loan.id}

@@ -116,7 +116,7 @@ export default function BoardPage() {
       ) : tools.length === 0 ? (
         <Empty>{category ? "Nothing in this category yet." : "No tools listed yet. Add one from My listings."}</Empty>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {tools.map((tool) => (
             <li key={tool.id} className="flex flex-col rounded-2xl bg-paper p-5 ring-1 ring-ink/10" data-testid="board-tool">
               <div className="flex items-start justify-between gap-3">

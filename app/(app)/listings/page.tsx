@@ -45,7 +45,7 @@ export default function ListingsPage() {
       ) : tools.length === 0 ? (
         !adding && <Empty>You haven&apos;t listed anything yet. List a tool so neighbours can ask for it.</Empty>
       ) : (
-        <ul className="grid gap-4 lg:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {tools.map((tool) => (
             <li key={tool.id} className="rounded-2xl bg-paper p-5 ring-1 ring-ink/10" data-testid="my-tool">
               {editing === tool.id ? (
@@ -75,7 +75,7 @@ export default function ListingsPage() {
                   )}
                   {tool.pendingRequests > 0 && (
                     <p className="mt-2 text-sm font-semibold">
-                      <Link href="/incoming" className="underline underline-offset-4">
+                      <Link href="/incoming" className="inline-flex min-h-11 items-center underline underline-offset-4">
                         {tool.pendingRequests} request{tool.pendingRequests > 1 ? "s" : ""} waiting for you
                       </Link>
                     </p>

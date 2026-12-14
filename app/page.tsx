@@ -1,6 +1,6 @@
 "use client";
 
-import { Show, SignInButton } from "@clerk/nextjs";
+import { ClerkLoading, Show, SignInButton } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
 import Link from "next/link";
 import { api } from "@/convex/_generated/api";
@@ -29,6 +29,12 @@ export default function PublicHome() {
             when something is due back.
           </p>
           <div className="mt-8">
+            {/* Holds the button's place while Clerk loads, so the page doesn't jump. */}
+            <ClerkLoading>
+              <span aria-hidden className={`${cta} opacity-60`}>
+                Sign in to lend or borrow
+              </span>
+            </ClerkLoading>
             <Show when="signed-out">
               <SignInButton mode="modal" forceRedirectUrl="/board">
                 <button className={cta}>Sign in to lend or borrow</button>
@@ -57,7 +63,7 @@ export default function PublicHome() {
         ) : tools.length === 0 ? (
           <p className="py-10 text-ink-soft">Nothing listed yet. Be the first to lend something.</p>
         ) : (
-          <ul className="mt-6 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3" data-testid="public-tools">
+          <ul className="mt-6 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3" data-testid="public-tools">
             {tools.map((tool) => (
               <li
                 key={tool.id}

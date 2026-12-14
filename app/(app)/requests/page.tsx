@@ -20,7 +20,7 @@ export default function MyRequestsPage() {
         empty={
           <>
             You haven&apos;t asked to borrow anything yet.{" "}
-            <Link href="/board" className="font-semibold text-ink underline underline-offset-4">
+            <Link href="/board" className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4">
               Browse the board
             </Link>
           </>

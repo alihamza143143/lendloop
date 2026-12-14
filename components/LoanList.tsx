@@ -26,7 +26,7 @@ export function LoanList({
   if (loans === undefined || loans === null) return <Loading />;
   if (loans.length === 0) return <Empty>{empty}</Empty>;
   return (
-    <ul className="grid gap-4 lg:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       {loans.map((loan) => (
         <li
           key={loan.id}
