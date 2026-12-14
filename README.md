@@ -334,9 +334,9 @@ A second spec signs in as the admin and visits every page at **360, 390, 414, 76
 
 ## Notes from building this
 
-- I wrote the permission rules first, as plain functions in one file, then built the mutations on top. It kept the tests short and gives one place to point at when someone asks "who can do what".
-- Signing the raw body mattered on the n8n side. With the Webhook node's raw body option the Code node gets the exact bytes Convex signed; re-serialising the parsed JSON would be fragile.
-- Making the overdue query skip loans that already had a reminder today was simpler and stronger than trying to stop n8n from retrying.
-- n8n only runs an error workflow that is published. My first run logged "error workflow is not active" until I published it, which is exactly the kind of silent gap the error workflow is meant to close.
-- I broke the signature on purpose in the end-to-end test (wrong secret on the Convex side) to prove the failure shows up in three places: a 401 from n8n, a failed run plus alert in n8n, and "Notification failed" on the loan in the app.
-- Docker isn't installed on my machine, so I ran n8n with `npx`. The `docker-compose.yml` is there for reviewers, but I haven't run it myself.
+- I started with the permission rules. I wrote them as small plain functions in one file and built the mutations on top of them. The tests stayed short, and if someone asks who can do what, there is one file to look at.
+- On the n8n side, signing the raw body was important. I turned on the raw body option in the Webhook node so the Code node gets the exact bytes Convex signed. If you parse the JSON and stringify it again, the signature can break.
+- For the overdue reminders I first thought about how to stop n8n sending twice when it retries. In the end it was simpler to fix it in Convex. The overdue query skips any loan that already got a reminder today, and the write back is keyed on loan and date. So you can run the workflow as many times as you want and the borrower still gets one reminder.
+- One thing that caught me: n8n only runs an error workflow if it is published. My first test logged "error workflow is not active" and no alert fired. That is exactly the silent failure the error workflow is there to catch, so the setup script publishes it now.
+- In the end to end test I broke the signature on purpose (wrong secret on the Convex side) to check the failure shows up in 3 places: n8n answers 401, n8n marks the run as failed and the alert fires, and the loan in the app says "Notification failed".
+- I don't have Docker on this machine, so I ran n8n with npx. The `docker-compose.yml` is there for you, but I haven't run it myself.
