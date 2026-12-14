@@ -37,3 +37,13 @@ test("with dev tools on, it makes an active loan overdue", async () => {
   expect(loan.overdue).toBe(true);
   expect(loan.endDate).toBe(isoDay(-2));
 });
+
+test("resetData refuses unless dev tools are on, then clears tools and loans but keeps users", async () => {
+  const { t, bob } = await loanOut();
+  await expect(t.mutation(internal.dev.resetData, {})).rejects.toThrow(/Dev tools are off/);
+  process.env.LENDLOOP_DEV_TOOLS = "true";
+  await t.mutation(internal.dev.resetData, {});
+  expect(await bob.as.query(api.loans.myRequests, {})).toEqual([]);
+  expect(await t.query(api.tools.listPublic, {})).toEqual([]);
+  expect((await bob.as.query(api.users.me, {}))!.firstName).toBe("Bob");
+});

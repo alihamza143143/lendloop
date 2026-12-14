@@ -30,3 +30,23 @@ export const backdateLoan = internalMutation({
     return { loanId: loan._id, endDate };
   },
 });
+
+// Local testing helper: delete all tools, loans and automation events (users
+// and their roles stay), so an end-to-end run starts from an empty board.
+// Same guard as above: internal, and only with LENDLOOP_DEV_TOOLS=true.
+export const resetData = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    if (process.env.LENDLOOP_DEV_TOOLS !== "true") {
+      throw new Error("Dev tools are off on this deployment (LENDLOOP_DEV_TOOLS).");
+    }
+    let deleted = 0;
+    for (const table of ["automationEvents", "loans", "tools"] as const) {
+      for (const row of await ctx.db.query(table).collect()) {
+        await ctx.db.delete(row._id);
+        deleted++;
+      }
+    }
+    return { deleted };
+  },
+});
