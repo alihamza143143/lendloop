@@ -27,7 +27,9 @@ describe("Convex -> n8n loan notifications", () => {
   }
 
   test("sends a signed, minimal payload and records it as sent", async () => {
-    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response("ok"));
+    const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(
+      async () => new Response("ok"),
+    );
     vi.stubGlobal("fetch", fetchMock);
     const t = setup();
     await requestLoan(t);

@@ -84,7 +84,9 @@ export const sendLoanEvent = internalAction({
     recipient,
     attempt: v.number(),
   },
-  handler: async (ctx, args) => {
+  // Explicit return type: this handler calls internal.notify.*, and without it
+  // TypeScript's inference of the generated api type would loop on itself.
+  handler: async (ctx, args): Promise<void> => {
     const eventId = `${args.loanId}:${args.status}`;
     const fail = (detail: string) =>
       ctx.runMutation(internal.notify.recordOutcome, {
