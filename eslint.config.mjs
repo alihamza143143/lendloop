@@ -13,6 +13,11 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "convex/_generated/**",
+    // Local data and test output (n8n keeps its whole data folder here).
+    "n8n-data/**",
+    ".convex/**",
+    "test-results/**",
+    "playwright-report/**",
   ]),
 ]);
 
