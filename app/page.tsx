@@ -1,69 +1,77 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { Show, SignInButton } from "@clerk/nextjs";
+import { useQuery } from "convex/react";
+import Link from "next/link";
+import { api } from "@/convex/_generated/api";
+import { CATEGORY_LABEL } from "@/components/labels";
+
+const cta =
+  "inline-flex min-h-12 items-center justify-center rounded-full bg-tool px-6 text-base font-bold text-ink hover:bg-tool-deep";
+
+export default function PublicHome() {
+  // Public query: returns tool name and category only, no owner details.
+  const tools = useQuery(api.tools.listPublic);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    <div className="min-h-dvh">
+      <section className="pegboard border-b border-board-deep pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto max-w-6xl px-[max(1.25rem,env(safe-area-inset-left))] pb-14 pt-10 sm:pb-20 sm:pt-16">
+          <p className="text-[15px] font-semibold text-ink-soft">A tool-lending board for your street</p>
+          <h1 className="type-wide mt-3 text-[clamp(3rem,13vw,8.5rem)] font-black leading-[0.9] tracking-tight">
+            LendLoop
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="mt-5 max-w-xl text-xl font-medium leading-snug sm:text-2xl">
+            Borrow what you need. Lend what you don&apos;t.
           </p>
+          <p className="mt-3 max-w-xl text-base leading-relaxed text-ink-soft">
+            List the ladder in your shed, ask a neighbour for their hedge trimmer, and get a nudge
+            when something is due back.
+          </p>
+          <div className="mt-8">
+            <Show when="signed-out">
+              <SignInButton mode="modal" forceRedirectUrl="/board">
+                <button className={cta}>Sign in to lend or borrow</button>
+              </SignInButton>
+            </Show>
+            <Show when="signed-in">
+              <Link href="/board" className={cta}>
+                Open the board
+              </Link>
+            </Show>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </section>
+
+      <section
+        aria-labelledby="available-heading"
+        className="mx-auto max-w-6xl px-[max(1.25rem,env(safe-area-inset-left))] py-10 pb-[max(2.5rem,env(safe-area-inset-bottom))]"
+      >
+        <h2 id="available-heading" className="type-wide text-2xl font-extrabold">
+          Available right now
+        </h2>
+        <p className="mt-1 text-ink-soft">Sign in to see details and ask to borrow.</p>
+
+        {tools === undefined ? (
+          <p className="py-10 text-ink-soft">Loading tools…</p>
+        ) : tools.length === 0 ? (
+          <p className="py-10 text-ink-soft">Nothing listed yet. Be the first to lend something.</p>
+        ) : (
+          <ul className="mt-6 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3" data-testid="public-tools">
+            {tools.map((tool) => (
+              <li
+                key={tool.id}
+                className="flex min-h-14 items-center justify-between gap-3 border-b border-board-deep py-3"
+              >
+                <span className="min-w-0 truncate text-lg font-semibold">{tool.name}</span>
+                <span className="shrink-0 rounded-full bg-paper px-3 py-1 text-sm text-ink-soft">
+                  {CATEGORY_LABEL[tool.category]}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

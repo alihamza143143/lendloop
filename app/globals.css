@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+/* LendLoop tokens: a garage pegboard, slate ink, and tool yellow for actions. */
+@theme {
+  --color-board: #e6ecf1;
+  --color-board-deep: #d3dce4;
+  --color-ink: #1c2632;
+  --color-ink-soft: #4b5867;
+  --color-paper: #ffffff;
+  --color-tool: #f2c230;
+  --color-tool-deep: #d9a913;
+  --color-go: #2e7a57;
+  --color-go-soft: #e1f1e8;
+  --color-stop: #b42318;
+  --color-stop-soft: #fbe5e3;
+  --color-wait: #8a6100;
+  --color-wait-soft: #fdf3d4;
+
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+}
+
+html {
+  background: var(--color-board);
+  color: var(--color-ink);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-variation-settings: "wdth" 100;
+}
+
+/* Wide, heavy headings: the one bold typographic move. */
+.type-wide {
+  font-variation-settings: "wdth" 125;
+  letter-spacing: -0.01em;
+}
+
+/* Pegboard dots, used only behind the public hero. */
+.pegboard {
+  background-color: var(--color-board);
+  background-image: radial-gradient(var(--color-board-deep) 2.5px, transparent 3px);
+  background-size: 28px 28px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

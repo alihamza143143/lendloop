@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Pages read live data from Convex on the client, so there is nothing for
+  // Cache Components to cache here; leaving it off keeps the setup simple.
   turbopack: {
     rules: {
       "*.css": {
