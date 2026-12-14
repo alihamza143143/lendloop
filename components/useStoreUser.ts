@@ -24,6 +24,9 @@ export function useStoreUser() {
   }, [isAuthenticated, state, store, user?.firstName]);
 
   if (state === "error") return "error" as const;
+  // These pages are only reachable signed in (see app/(app)/layout.tsx), so if
+  // Convex finished loading without a token, the sign-in couldn't be confirmed.
+  if (!isLoading && !isAuthenticated) return "error" as const;
   if (isLoading || (isAuthenticated && (state !== "stored" || me === undefined))) return undefined;
   return me ?? null;
 }

@@ -95,7 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main className="mx-auto max-w-6xl px-[max(1rem,env(safe-area-inset-left))] py-6">
         {stored === "error" ? (
           <p role="alert" className="py-16 text-center text-stop">
-            We couldn&apos;t set up your account. Reload the page to try again.
+            We couldn&apos;t confirm your sign-in. Reload the page to try again.
           </p>
         ) : me === undefined ? (
           <p className="py-16 text-center text-ink-soft">Loading your account…</p>
