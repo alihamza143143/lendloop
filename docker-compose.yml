@@ -1,0 +1,36 @@
+# n8n for LendLoop, as an alternative to `node scripts/n8n.mjs start`.
+#
+#   cp .env.n8n.example .env.n8n          # fill in LENDLOOP_HMAC_SECRET
+#   docker compose run --rm n8n import:workflow --separate --input=/workflows
+#   docker compose up -d
+#   open http://localhost:5678, create the owner account, publish the
+#   "loan event notification" and "daily overdue reminders" workflows.
+#
+# Convex runs outside Docker (npx convex dev). From inside the container the
+# host machine is host.docker.internal, so with a local Convex deployment set
+# LENDLOOP_CONVEX_SITE_URL=http://host.docker.internal:3211 in .env.n8n.
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.50.11
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    env_file: .env.n8n
+    environment:
+      GENERIC_TIMEZONE: UTC
+      TZ: UTC
+      # Code nodes use Node's crypto for HMAC and read the shared secret from
+      # the environment; both are blocked by default, we allow exactly these.
+      NODE_FUNCTION_ALLOW_BUILTIN: crypto
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      # Mock notifications are console.log lines from Code nodes: docker compose logs -f n8n
+      CODE_ENABLE_STDOUT: "true"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n/workflows:/workflows:ro
+
+volumes:
+  n8n_data:

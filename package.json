@@ -4,9 +4,18 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:convex": "convex dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "playwright test",
+    "n8n:start": "node scripts/n8n.mjs start",
+    "n8n:import": "node scripts/n8n.mjs import",
+    "n8n:publish": "node scripts/n8n.mjs publish",
+    "n8n:export": "node scripts/n8n.mjs export"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.15.0",
@@ -29,5 +38,8 @@
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }
