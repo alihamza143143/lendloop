@@ -1,0 +1,37 @@
+{
+  "id": "lendloopErrors01",
+  "name": "LendLoop: error alerts",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
+  },
+  "nodes": [
+    {
+      "id": "c3e3d9a4-0003-4e3c-9f30-000000000001",
+      "name": "When a LendLoop workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [0, 300],
+      "parameters": {}
+    },
+    {
+      "id": "c3e3d9a4-0003-4e3c-9f30-000000000002",
+      "name": "Log alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Mock alert so failed runs are never silent. In production this would\n// post to the on-call channel (Slack, email, PagerDuty).\nconst { execution = {}, workflow = {}, trigger } = $input.first().json;\nconst message = execution.error?.message || trigger?.error?.message || 'unknown error';\nconst alert = {\n  workflow: workflow.name,\n  failedNode: execution.lastNodeExecuted || 'trigger',\n  error: message,\n  executionId: execution.id,\n  executionUrl: execution.url,\n  at: new Date().toISOString(),\n};\nconsole.log(`[lendloop-alert] ${alert.workflow} failed at \"${alert.failedNode}\": ${alert.error} (execution ${alert.executionId})`);\nreturn [{ json: alert }];"
+      }
+    }
+  ],
+  "connections": {
+    "When a LendLoop workflow fails": {
+      "main": [[{ "node": "Log alert", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {}
+}

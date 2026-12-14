@@ -1,0 +1,142 @@
+{
+  "id": "lendloopNotify01",
+  "name": "LendLoop: loan event notification",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "lendloopErrors01",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true
+  },
+  "nodes": [
+    {
+      "id": "a1c1b7e2-0001-4c1a-9d10-000000000001",
+      "name": "Loan event webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 300],
+      "webhookId": "5f0c2a4e-1b7d-4f53-9a6e-0c1e2d3a4b51",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lendloop-loan-event",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      }
+    },
+    {
+      "id": "a1c1b7e2-0001-4c1a-9d10-000000000002",
+      "name": "Verify signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Checks the HMAC-SHA256 signature Convex put on this request.\n// Signed string: `${timestamp}.loan-event.${rawBody}`. The secret comes from\n// the LENDLOOP_HMAC_SECRET environment variable, never from this workflow.\nconst crypto = require('crypto');\nconst MAX_SKEW_SECONDS = 300;\n\nconst item = $input.first();\nconst headers = item.json.headers || {};\nconst timestamp = String(headers['x-lendloop-timestamp'] || '');\nconst signature = String(headers['x-lendloop-signature'] || '');\nconst secret = $env.LENDLOOP_HMAC_SECRET;\n\nconst reject = (reason) => [{ json: { valid: false, reason } }];\n\nif (!secret) return reject('n8n is missing LENDLOOP_HMAC_SECRET');\n\n// Verify the exact bytes that were sent, not a re-serialised object.\nlet raw = '';\nif (item.binary && item.binary.data) {\n  raw = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8');\n}\nif (!/^\\d+$/.test(timestamp) || !signature || !raw) {\n  return reject('missing signature, timestamp or body');\n}\n\nconst ageSeconds = Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp));\nif (ageSeconds > MAX_SKEW_SECONDS) return reject('stale timestamp');\n\nconst expected = 'sha256=' + crypto\n  .createHmac('sha256', secret)\n  .update(`${timestamp}.loan-event.${raw}`)\n  .digest('hex');\nconst a = Buffer.from(expected);\nconst b = Buffer.from(signature);\nif (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {\n  return reject('signature mismatch');\n}\n\nreturn [{ json: { valid: true, event: JSON.parse(raw) } }];"
+      }
+    },
+    {
+      "id": "a1c1b7e2-0001-4c1a-9d10-000000000003",
+      "name": "Signature valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [480, 300],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c0ffee00-0000-4000-8000-000000000001",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a1c1b7e2-0001-4c1a-9d10-000000000004",
+      "name": "Send mock notification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 200],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Mock notification: a log line instead of a real email or chat message.\n// Uses only what the message needs: first names, tool name, dates and an\n// opaque user id to address it. No emails or other personal details arrive here.\nconst { event } = $input.first().json;\n\n// Convex retries on timeouts, so the same event can arrive twice.\n// Remember recent event ids and skip repeats (kept for the published workflow).\nconst store = $getWorkflowStaticData('global');\nstore.seen = store.seen || [];\nif (store.seen.includes(event.eventId)) {\n  return [{ json: { ok: true, duplicate: true, eventId: event.eventId } }];\n}\nstore.seen = [...store.seen, event.eventId].slice(-500);\n\nconst to = event.recipient;\nconst who = event.counterpart.firstName;\nconst tool = event.tool.name;\nconst { startDate, endDate } = event.loan;\nconst dates = startDate === endDate ? startDate : `${startDate} to ${endDate}`;\n\nconst lines = {\n  'loan.requested': `${who} asked to borrow your ${tool} for ${dates}.`,\n  'loan.approved': `${who} approved your request for the ${tool} (${dates}).`,\n  'loan.declined': `${who} can't lend the ${tool} for those dates this time.`,\n  'loan.cancelled': to.role === 'lender'\n    ? `${who} cancelled their request for your ${tool}.`\n    : `Your booking for the ${tool} was cancelled because the listing was removed.`,\n  'loan.active': `Enjoy the ${tool}. Please bring it back by ${endDate}.`,\n  'loan.returned': `${who} confirmed the ${tool} is back. Thanks for borrowing.`,\n};\nconst text = `Hi ${to.firstName}, ${lines[event.type] || 'there is an update on your loan.'}`;\n\nconsole.log(`[lendloop-notify] to=${to.userId} event=${event.eventId} message=\"${text}\"`);\nreturn [{ json: { ok: true, channel: 'mock-log', to: to.userId, eventId: event.eventId, text } }];"
+      }
+    },
+    {
+      "id": "a1c1b7e2-0001-4c1a-9d10-000000000005",
+      "name": "Respond OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [960, 200],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, duplicate: !!$json.duplicate } }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "a1c1b7e2-0001-4c1a-9d10-000000000006",
+      "name": "Respond 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [720, 420],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: 'invalid signature' } }}",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    },
+    {
+      "id": "a1c1b7e2-0001-4c1a-9d10-000000000007",
+      "name": "Fail the run (rejected request)",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [960, 420],
+      "parameters": {
+        "errorMessage": "={{ 'Rejected loan event: ' + $('Verify signature').first().json.reason }}"
+      }
+    }
+  ],
+  "connections": {
+    "Loan event webhook": {
+      "main": [[{ "node": "Verify signature", "type": "main", "index": 0 }]]
+    },
+    "Verify signature": {
+      "main": [[{ "node": "Signature valid?", "type": "main", "index": 0 }]]
+    },
+    "Signature valid?": {
+      "main": [
+        [{ "node": "Send mock notification", "type": "main", "index": 0 }],
+        [{ "node": "Respond 401", "type": "main", "index": 0 }]
+      ]
+    },
+    "Send mock notification": {
+      "main": [[{ "node": "Respond OK", "type": "main", "index": 0 }]]
+    },
+    "Respond 401": {
+      "main": [[{ "node": "Fail the run (rejected request)", "type": "main", "index": 0 }]]
+    }
+  },
+  "pinData": {}
+}

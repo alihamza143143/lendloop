@@ -5,7 +5,7 @@
 //
 //   node scripts/n8n.mjs start     start n8n on http://localhost:5678
 //   node scripts/n8n.mjs import    import n8n/workflows/*.json (run while n8n is stopped)
-//   node scripts/n8n.mjs publish   publish the webhook and daily workflows
+//   node scripts/n8n.mjs publish   publish the three workflows (n8n picks it up within ~15 s)
 //   node scripts/n8n.mjs export    export all workflows to n8n/export/ for review
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -40,6 +40,8 @@ const commands = {
   start: [["start"]],
   import: [["import:workflow", "--separate", `--input=${path.join(root, "n8n", "workflows")}`]],
   publish: [
+    // The error workflow must be published too, or n8n won't run it on failures.
+    ["publish:workflow", "--id=lendloopErrors01"],
     ["publish:workflow", "--id=lendloopNotify01"],
     ["publish:workflow", "--id=lendloopOverdue1"],
   ],
